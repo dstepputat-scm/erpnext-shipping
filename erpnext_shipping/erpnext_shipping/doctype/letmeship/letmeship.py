@@ -650,6 +650,9 @@ class LetMeShipUtils:
 		# no salutation without a gender, e.g. for a department as contact
 		for contact in (pickup_contact, delivery_contact):
 			contact.title = {"Male": "MR", "Female": "MS"}.get(contact.gender)
+			# the API has no field for academic titles, so the label shows e.g. "Herr Dr. Alexander Reetz"
+			if academic_title := get_academic_title(contact.get("salutation")):
+				contact.first_name = f"{academic_title} {contact.first_name or ''}".strip()
 
 	def get_parcel_list(self, parcels, description_of_content, cash_on_delivery=None):
 		parcel_list = []
@@ -739,6 +742,14 @@ def get_shipment_options(shipment) -> frappe._dict:
 		recipient_emails=doc.get("letmeship_recipient_emails"),
 		tracking_emails=doc.get("letmeship_tracking_emails"),
 	)
+
+
+def get_academic_title(salutation: str | None) -> str | None:
+	"""Return "Dr." for the salutation "Dr" or "Prof. Dr." for "Prof. Dr"; Mr/Ms come from the gender."""
+	title = (salutation or "").strip()
+	if not title.lower().startswith(("dr", "prof")):
+		return None
+	return title if title.endswith(".") else f"{title}."
 
 
 def parse_amount(value: str) -> float:

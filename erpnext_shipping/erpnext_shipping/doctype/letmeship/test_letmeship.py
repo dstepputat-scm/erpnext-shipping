@@ -8,6 +8,7 @@ import frappe
 from erpnext_shipping.erpnext_shipping.doctype.letmeship.letmeship import (
 	LetMeShipUtils,
 	decode_document_data,
+	get_academic_title,
 	get_error_message,
 	parse_amount,
 )
@@ -70,6 +71,16 @@ class TestLetMeShip(unittest.TestCase):
 		self.assertEqual(decode_document_data({"data": [37, 80, 68, 70]}), b"%PDF")
 		self.assertEqual(decode_document_data({"dataEncoded": "JVBERg=="}), b"%PDF")
 		self.assertIsNone(decode_document_data({}))
+
+	def test_academic_title(self):
+		self.assertEqual(get_academic_title("Dr"), "Dr.")
+		self.assertEqual(get_academic_title("Prof. Dr."), "Prof. Dr.")
+		self.assertIsNone(get_academic_title("Mr"))
+		self.assertIsNone(get_academic_title(None))
+
+		contact = frappe._dict(phone="+49123", gender="Male", salutation="Dr", first_name="Alexander")
+		self.utils.set_letmeship_specific_fields(contact, frappe._dict(phone="+49123"))
+		self.assertEqual((contact.title, contact.first_name), ("MR", "Dr. Alexander"))
 
 	def test_error_message(self):
 		self.assertEqual(get_error_message({"errorCode": 400, "errorMessage": "Invalid zip"}), "Invalid zip")

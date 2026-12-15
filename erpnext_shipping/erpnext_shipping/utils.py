@@ -70,7 +70,7 @@ def get_country_code(country_name):
 
 
 def get_contact(contact_name):
-	fields = ["name", "first_name", "last_name", "email_id", "phone", "mobile_no", "gender"]
+	fields = ["name", "first_name", "last_name", "email_id", "phone", "mobile_no", "gender", "salutation"]
 	contact = frappe.db.get_value("Contact", contact_name, fields, as_dict=1)
 
 	if not contact.last_name:
