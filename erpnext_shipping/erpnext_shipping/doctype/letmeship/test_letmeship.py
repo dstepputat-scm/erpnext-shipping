@@ -9,6 +9,7 @@ from erpnext_shipping.erpnext_shipping.doctype.letmeship.letmeship import (
 	LetMeShipUtils,
 	decode_document_data,
 	get_academic_title,
+	get_address_lines,
 	get_error_message,
 	parse_amount,
 )
@@ -71,6 +72,17 @@ class TestLetMeShip(unittest.TestCase):
 		self.assertEqual(decode_document_data({"data": [37, 80, 68, 70]}), b"%PDF")
 		self.assertEqual(decode_document_data({"dataEncoded": "JVBERg=="}), b"%PDF")
 		self.assertIsNone(decode_document_data({}))
+
+	def test_address_lines(self):
+		self.assertEqual(get_address_lines("Südfeld 6", None), {"street": "Südfeld 6", "addressInfo1": None})
+		self.assertEqual(
+			get_address_lines("Henry-Everling Str.6", "Außenla. Kam./Exp - Fleischhacker GmbH"),
+			{"street": "Henry-Everling Str.6", "addressInfo1": "Außenla. Kam./Exp - Fleischhacker", "addressInfo2": "GmbH"},
+		)
+		lines = get_address_lines("c/o Musterfirma Logistik GmbH, Lieferrampe 4", "Gebäude B")
+		self.assertEqual(lines["street"], "c/o Musterfirma Logistik GmbH,")
+		self.assertEqual(lines["addressInfo1"], "Lieferrampe 4 Gebäude B")
+		self.assertTrue(all(len(line or "") <= 35 for line in lines.values()))
 
 	def test_academic_title(self):
 		self.assertEqual(get_academic_title("Dr"), "Dr.")

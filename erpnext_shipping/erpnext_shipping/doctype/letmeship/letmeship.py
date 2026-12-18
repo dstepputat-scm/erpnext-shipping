@@ -4,6 +4,7 @@
 import base64
 import json
 import re
+import textwrap
 from json import dumps as json_dumps
 
 import frappe
@@ -681,8 +682,7 @@ class LetMeShipUtils:
 				"countryCode": address.country_code,
 				"zip": address.pincode,
 				"city": address.city,
-				"street": address.address_line1,
-				"addressInfo1": address.address_line2,
+				**get_address_lines(address.address_line1, address.address_line2),
 				"houseNo": "",
 			},
 			"company": address.address_title,
@@ -742,6 +742,26 @@ def get_shipment_options(shipment) -> frappe._dict:
 		recipient_emails=doc.get("letmeship_recipient_emails"),
 		tracking_emails=doc.get("letmeship_tracking_emails"),
 	)
+
+
+ADDRESS_LINE_LENGTH = 35  # LetMeShip rejects longer street and address info lines
+
+
+def get_address_lines(line1: str | None, line2: str | None) -> dict:
+	"""Fit the address lines into LetMeShip's 35 character fields, breaking between words.
+
+	Text that doesn't fit moves on to the next field: street → addressInfo1 → addressInfo2.
+	"""
+	if len(line1 or "") <= ADDRESS_LINE_LENGTH and len(line2 or "") <= ADDRESS_LINE_LENGTH:
+		return {"street": line1, "addressInfo1": line2}
+
+	street, *rest = textwrap.wrap(line1 or "", ADDRESS_LINE_LENGTH) or [""]
+	info = textwrap.wrap(" ".join([*rest, line2 or ""]), ADDRESS_LINE_LENGTH)
+	lines = {"street": street, "addressInfo1": info[0] if info else ""}
+	if len(info) > 1:
+		# shortcut: text beyond three lines is cut off, shorten the address in ERPNext if that happens
+		lines["addressInfo2"] = " ".join(info[1:])[:ADDRESS_LINE_LENGTH]
+	return lines
 
 
 def get_academic_title(salutation: str | None) -> str | None:
